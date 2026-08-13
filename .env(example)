@@ -1,0 +1,2 @@
+DATABASE_URL=your-string-connection
+PORT=your-default-port
