@@ -1,15 +1,29 @@
+scalar UUID
 
 type User {
-  id: ID!
+  uuid: UUID!
   name: String!
   email: String!
 }
 
+type Link {
+  uuid: UUID!
+  title: String!
+  address: String!
+  user: User!
+}
+
 type Query {
   users: [User!]!
-  user(id: ID!): User
+  user(id: UUID!): User!
+  links: [Link!]!
+  link(id: UUID!): Link!
+  userLinks(userID: UUID!): [Link!]!
 }
 
 type Mutation {
   createUser(name: String!, email: String!): User!
+  createLink(title: String!, address: String!, userID: UUID!): Link!
+  updateUser(id: UUID!, name: String!, email: String!): User!
+  updateLink(id: UUID, title: String!, address: String!): Link!
 }

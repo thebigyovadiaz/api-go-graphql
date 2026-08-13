@@ -2,6 +2,17 @@
 
 package model
 
+import (
+	"github.com/google/uuid"
+)
+
+type Link struct {
+	UUID    uuid.UUID `json:"uuid"`
+	Title   string    `json:"title"`
+	Address string    `json:"address"`
+	User    *User     `json:"user"`
+}
+
 type Mutation struct {
 }
 
@@ -9,7 +20,7 @@ type Query struct {
 }
 
 type User struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	UUID  uuid.UUID `json:"uuid"`
+	Name  string    `json:"name"`
+	Email string    `json:"email"`
 }
