@@ -7,8 +7,8 @@ package graph
 
 import (
 	"context"
-	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/thebigyovadiaz/api-go-graphql/db"
 	"github.com/thebigyovadiaz/api-go-graphql/graph/model"
 )
@@ -21,9 +21,71 @@ func (r *mutationResolver) CreateUser(ctx context.Context, name string, email st
 	}
 
 	return &model.User{
-		Name: userDB.Name,
+		Name:  userDB.Name,
 		Email: userDB.Email,
-		ID: fmt.Sprintf("%v", userDB.ID),
+		UUID:  userDB.UUID,
+	}, nil
+}
+
+// CreateLink is the resolver for the createLink field.
+func (r *mutationResolver) CreateLink(ctx context.Context, title string, address string, userID uuid.UUID) (*model.Link, error) {
+	linkDB, err := db.CreateLink(ctx, title, address, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := db.GetUserByID(ctx, linkDB.User)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.Link{
+		Title:   linkDB.Title,
+		Address: linkDB.Address,
+		UUID:    linkDB.UUID,
+		User: &model.User{
+			Name:  user.Name,
+			Email: user.Email,
+			UUID:  user.UUID,
+		},
+	}, nil
+}
+
+// UpdateUser is the resolver for the updateUser field.
+func (r *mutationResolver) UpdateUser(ctx context.Context, id uuid.UUID, name string, email string) (*model.User, error) {
+	userDB, err := db.UpdateUser(ctx, name, email, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.User{
+		Name:  userDB.Name,
+		Email: userDB.Email,
+		UUID:  userDB.UUID,
+	}, nil
+}
+
+// UpdateLink is the resolver for the updateLink field.
+func (r *mutationResolver) UpdateLink(ctx context.Context, id *uuid.UUID, title string, address string) (*model.Link, error) {
+	linkUpdated, err := db.UpdateLink(ctx, title, address, id)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := db.GetUserByID(ctx, linkUpdated.User)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.Link{
+		Title:   linkUpdated.Title,
+		Address: linkUpdated.Address,
+		UUID:    linkUpdated.UUID,
+		User: &model.User{
+			Name:  user.Name,
+			Email: user.Email,
+			UUID:  user.UUID,
+		},
 	}, nil
 }
 
@@ -37,9 +99,9 @@ func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
 	var users []*model.User
 	for _, dbUser := range dbUsers {
 		users = append(users, &model.User{
-			Name: dbUser.Name,
+			Name:  dbUser.Name,
 			Email: dbUser.Email,
-			ID: fmt.Sprintf("%v", dbUser.ID),
+			UUID:  dbUser.UUID,
 		})
 	}
 
@@ -47,17 +109,104 @@ func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
 }
 
 // User is the resolver for the user field.
-func (r *queryResolver) User(ctx context.Context, id string) (*model.User, error) {
-	userDB, err := db.GetUserByID(ctx, id)
+func (r *queryResolver) User(ctx context.Context, id uuid.UUID) (*model.User, error) {
+	userDB, err := db.GetUserByUUID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
 	return &model.User{
-		Name: userDB.Name,
+		Name:  userDB.Name,
 		Email: userDB.Email,
-		ID: fmt.Sprintf("%v", userDB.ID),
+		UUID:  userDB.UUID,
 	}, nil
+}
+
+// Links is the resolver for the links field.
+func (r *queryResolver) Links(ctx context.Context) ([]*model.Link, error) {
+	dbLinks, err := db.GetLinks(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var links []*model.Link
+	for _, dbLink := range dbLinks {
+		user, err := db.GetUserByID(ctx, dbLink.User)
+		if err != nil {
+			return nil, err
+		}
+
+		links = append(links, &model.Link{
+			Title:   dbLink.Title,
+			Address: dbLink.Address,
+			UUID:    dbLink.UUID,
+			User: &model.User{
+				Name:  user.Name,
+				Email: user.Email,
+				UUID:  user.UUID,
+			},
+		})
+	}
+
+	return links, nil
+}
+
+// Link is the resolver for the link field.
+func (r *queryResolver) Link(ctx context.Context, id uuid.UUID) (*model.Link, error) {
+	linkDB, err := db.GetLinkByUUID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := db.GetUserByID(ctx, linkDB.User)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.Link{
+		Title:   linkDB.Title,
+		Address: linkDB.Address,
+		UUID:    linkDB.UUID,
+		User: &model.User{
+			Name:  user.Name,
+			Email: user.Email,
+			UUID:  user.UUID,
+		},
+	}, nil
+}
+
+// UserLinks is the resolver for the userLinks field.
+func (r *queryResolver) UserLinks(ctx context.Context, userID uuid.UUID) ([]*model.Link, error) {
+	user, err := db.GetUserByUUID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	dbLinks, err := db.GetLinksByUserID(ctx, user.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	var links []*model.Link
+	for _, dbLink := range dbLinks {
+		user, err := db.GetUserByID(ctx, dbLink.User)
+		if err != nil {
+			return nil, err
+		}
+
+		links = append(links, &model.Link{
+			Title:   dbLink.Title,
+			Address: dbLink.Address,
+			UUID:    dbLink.UUID,
+			User: &model.User{
+				Name:  user.Name,
+				Email: user.Email,
+				UUID:  user.UUID,
+			},
+		})
+	}
+
+	return links, nil
 }
 
 // Mutation returns MutationResolver implementation.
